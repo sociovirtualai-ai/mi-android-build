@@ -1,0 +1,50 @@
+# Vuelta de Google en Android (misociovirtual://google): compila el APK debug y prueba en un emulador (API 35 y 36) que la app recibe la vuelta y la pagina canjea el secreto.
+# Va en sociovirtualai-ai/banco-mi-build, rama google-android (lo empuja capacitor-mi/scripts/probar-google-android.sh). No firma ni sube nada.
+name: google-android
+on:
+  push:
+    branches: [google-android]
+permissions:
+  contents: read
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Compilar el APK debug (sin Firebase)
+        run: |
+          set -euo pipefail
+          # Solo esta compilacion de prueba: la app carga el servidor de prueba del emulador (el origen sale de capacitor.config.js, y de ahi el de las senales de la app).
+          sed -i "s#url: 'https://mi.sociovirtual.ai/tiago/'#url: 'http://10.0.2.2:8099/acceso/'#; s#cleartext: false#cleartext: true#" capacitor-mi/capacitor.config.js
+          grep -n "url:\|cleartext" capacitor-mi/capacitor.config.js
+          cd capacitor-mi && npm ci --no-audit --no-fund --loglevel=error && npx cap sync android
+          cd android && ./gradlew --no-daemon assembleDebug 2>&1 | tail -15
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Emulador y prueba
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -dns-server 8.8.8.8,1.1.1.1
+          script: node capacitor-mi/ci/google-vuelta.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: google-android-api${{ matrix.api }}
+          path: cap/

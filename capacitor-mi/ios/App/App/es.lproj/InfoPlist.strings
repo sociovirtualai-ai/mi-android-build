@@ -1,0 +1,8 @@
+/* Nombre visible. Sin tilde, igual que el Info.plist: Apple lo rechaza como nombre de App ID. */
+"CFBundleDisplayName" = "Mi Socio Virtual";
+"CFBundleName" = "Mi Socio Virtual";
+/* Textos de permisos (5.1.1(ii)): cada uno dice para qué se usa. */
+"NSMicrophoneUsageDescription" = "Para dictar y mandar notas de voz dentro de la app.";
+"NSFaceIDUsageDescription" = "Para entrar a Mi Socio Virtual con Face ID.";
+"NSCameraUsageDescription" = "Para sacar una foto y adjuntarla.";
+"NSPhotoLibraryUsageDescription" = "Para elegir una foto y adjuntarla.";

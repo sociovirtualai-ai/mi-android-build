@@ -1,0 +1,89 @@
+# XcodeGen: genera SocioVirtual.xcodeproj (junto a este archivo) sin abrir Xcode: `xcodegen generate --spec project.yml`. El .xcodeproj no se commitea.
+# Mi Socio Virtual para iPhone con Capacitor 8 (T-348, D-1858): la MISMA cáscara que `iphone-mi/` (barra Liquid Glass, Face ID, avisos, Live Activity, logo de carga)
+# pero con el WKWebView de Capacitor cargando la web remota (`server.url` de ../../capacitor.config.js). Los nombres (SocioVirtual.app, SocioVirtualActividad.appex, los bundle ids y los perfiles)
+# son los de `iphone-mi/`, así que `iphone-mi/scripts/firmar-ipa-en-el-box.sh` firma este .ipa sin cambios.
+# Orden de armado (scripts/build-ios.sh): npm ci, cap sync ios (deja App/App/public, capacitor.config.json y CapApp-SPM/Package.swift), xcodegen generate, xcodebuild.
+name: SocioVirtual
+options:
+  bundleIdPrefix: ai.sociovirtual
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  CapApp-SPM:
+    path: CapApp-SPM
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # La versión y el build salen de ../../version.json (los mismos que Android): scripts/build-ios.sh los pasa a xcodebuild. Estos valores son los de la última vez que se sincronizó.
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "498783"
+    # Aviso de versión nueva de SideStore: VACÍO. Un build de TestFlight o de la App Store no debe mencionar SideStore (App Review, T-326).
+    SV_FUENTE_URL: ""
+targets:
+  SocioVirtual:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - public
+          - capacitor.config.json
+          - config.xml
+      # Lo que deja `cap sync ios`: la web local (index.html de relleno: con server.url no se usa), la configuración (de ahí sale server.url) y config.xml.
+      - path: App/public
+        type: folder
+        buildPhase: resources
+      - path: App/capacitor.config.json
+        buildPhase: resources
+      - path: App/config.xml
+        buildPhase: resources
+      - path: Compartido
+    dependencies:
+      - package: CapApp-SPM
+        product: CapApp-SPM
+      # La extensión de la Live Activity "<Operante> está pensando" (Dynamic Island), T-325 TIAGO-7
+      - target: SocioVirtualActividad
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.sociovirtual.mi.iphone
+        PRODUCT_NAME: SocioVirtual
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Info.plist
+        # Push (aps-environment) y Associated Domains (passkeys): con el equipo de Apple Developer (T-326). Un build sin firmar (simulador, build-ios.sh) los ignora.
+        CODE_SIGN_ENTITLEMENTS: App/SocioVirtual.entitlements
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        # Release = el build de TestFlight (firma manual, perfiles de App Store de la cuenta de Pedro, equipo SNNZ4NJALH; el equipo y los nombres de los perfiles no son secretos).
+        # Los builds sin firmar (CODE_SIGNING_ALLOWED=NO: simulador, build-ios.sh) ignoran esto.
+        Release:
+          CODE_SIGN_STYLE: Manual
+          DEVELOPMENT_TEAM: SNNZ4NJALH
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Mi Socio Virtual App Store"
+  SocioVirtualActividad:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - path: SocioVirtualActividad
+      - path: Compartido
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.sociovirtual.mi.iphone.actividad
+        PRODUCT_NAME: SocioVirtualActividad
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: SocioVirtualActividad/Info.plist
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          DEVELOPMENT_TEAM: SNNZ4NJALH
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Mi Socio Virtual Actividad App Store"

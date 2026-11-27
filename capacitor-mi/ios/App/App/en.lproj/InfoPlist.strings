@@ -1,0 +1,8 @@
+/* Visible name. No accent, same as Info.plist: Apple rejects accents in the App ID name. */
+"CFBundleDisplayName" = "Mi Socio Virtual";
+"CFBundleName" = "Mi Socio Virtual";
+/* Permission texts (5.1.1(ii)): each one says what it is used for. */
+"NSMicrophoneUsageDescription" = "To dictate and send voice notes inside the app.";
+"NSFaceIDUsageDescription" = "To unlock Mi Socio Virtual with Face ID.";
+"NSCameraUsageDescription" = "To take a photo and attach it.";
+"NSPhotoLibraryUsageDescription" = "To choose a photo and attach it.";

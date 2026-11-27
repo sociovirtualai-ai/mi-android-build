@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><title>prueba puente</title>
+<style>body{margin:0;padding:80px 20px;font:15px -apple-system,system-ui,sans-serif;background:#fff;color:#111}pre{white-space:pre-wrap;word-break:break-all}</style></head>
+<body><h3>Lo que la web ve de la cascara</h3><pre id="o">cargando...</pre>
+<script>
+// Pagina de prueba (capacitor-mi/scripts/comparar-ios.py): vuelca lo que la web ve de la app (window.svIphone, el messageHandler, el user agent) y lo manda al servidor local con ?tag=hoy|cap.
+// Prueba que la app de Capacitor expone EXACTAMENTE lo mismo que la de iphone-mi.
+const sv = window.svIphone, mh = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.svIphone;
+const d = {
+  ua: navigator.userAgent,
+  svIphone: sv ? Object.fromEntries(Object.keys(sv).sort().map((k) => [k, typeof sv[k] === 'function' ? 'function' : sv[k]])) : null,
+  messageHandlerSvIphone: !!mh && typeof mh.postMessage === 'function',
+  window_sv: typeof window.sv, window_svAndroid: typeof window.svAndroid,
+  window_Capacitor: !!window.Capacitor, capacitorPlataforma: window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : null,
+};
+document.getElementById('o').textContent = JSON.stringify(d, null, 1);
+const tag = new URLSearchParams(location.search).get('tag') || 'x';
+fetch('/dump?tag=' + encodeURIComponent(tag), { method: 'POST', body: JSON.stringify(d) }).catch(() => {});
+</script></body></html>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>es</string>
+	<!-- "Mi Socio Virtual" no lleva tilde (Apple rechaza los acentos en el nombre del App ID: pasó con "Máquina", 18-oct). Va igual en es.lproj y en.lproj. -->
+	<key>CFBundleDisplayName</key><string>Mi Socio Virtual</string>
+	<key>CFBundleName</key><string>Mi Socio Virtual</string>
+	<key>CFBundleLocalizations</key><array><string>es</string><string>en</string></array>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<!-- Arranque en blanco siempre (0.3.9: la carga nativa es clara) (sin franja de otro color antes de que cargue la web). -->
+	<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Fondo</string></dict>
+	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+	<key>UIApplicationSceneManifest</key>
+	<dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+	<key>NSMicrophoneUsageDescription</key><string>Para dictar y mandar notas de voz dentro de la app.</string>
+	<key>NSFaceIDUsageDescription</key><string>Para entrar a Mi Socio Virtual con Face ID.</string>
+	<key>NSCameraUsageDescription</key><string>Para sacar una foto y adjuntarla.</string>
+	<!-- Adjuntar una foto o un archivo del carrete: iOS usa su propio selector (sin pedir acceso a toda la fototeca), pero el texto queda declarado para el revisor (5.1.1(ii)). -->
+	<key>NSPhotoLibraryUsageDescription</key><string>Para elegir una foto y adjuntarla.</string>
+	<!-- Live Activity "<Operante> está pensando" (Dynamic Island), T-325 TIAGO-7 -->
+	<key>NSSupportsLiveActivities</key><true/>
+	<!-- Solo cifrado estándar del sistema (HTTPS): sin esto App Store Connect pregunta por el cumplimiento de exportación en cada build -->
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>SVFuenteURL</key><string>$(SV_FUENTE_URL)</string>
+</dict>
+</plist>

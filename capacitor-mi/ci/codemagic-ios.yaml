@@ -1,0 +1,122 @@
+# Mi Socio Virtual para iPhone con Capacitor 8 en Codemagic (T-348, D-1858). Va en sociovirtualai-ai/banco-mi-build, rama capacitor-ios, como `codemagic.yaml` en la raiz
+# (lo empuja capacitor-mi/scripts/compilar-ios.sh). Plan gratis de cuenta personal: Mac mini M2, 500 min al mes, 1 build a la vez, tope 120 min por build. Se lanza a mano por la API.
+# NADA se firma aca: no hay certificados, perfiles ni llave .p8 en Codemagic (la firma y la subida a TestFlight las hace la central en el box con iphone-mi/scripts/firmar-ipa-en-el-box.sh).
+workflows:
+  ios-compilar:
+    name: iPhone Capacitor, compilar sin firmar
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: "Compilar: simulador Debug y aparato Release sin firma (xcarchive e ipa)"
+        script: |
+          set -eo pipefail
+          bash capacitor-mi/scripts/build-ios.sh "$CM_BUILD_DIR"
+          ( cd salida && zip -qry SocioVirtual.xcarchive.zip SocioVirtual.xcarchive && rm -rf SocioVirtual.xcarchive SocioVirtual-simulador.zip )
+    artifacts:
+      - salida/*.ipa
+      - salida/*.zip
+      - salida/*.txt
+      - salida/*.lst
+      - salida/*.json
+      - salida/*.log
+      - salida/Info.plist
+
+  ios-comparar:
+    name: iPhone, hoy (iphone-mi) contra Capacitor lado a lado en el simulador
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: Compilar la app de Capacitor para el simulador
+        script: |
+          set -eo pipefail
+          bash capacitor-mi/scripts/build-ios.sh "$CM_BUILD_DIR" --solo-simulador
+          mkdir -p cmp/cap && ditto -x -k salida/SocioVirtual-simulador.zip cmp/cap
+      - name: Compilar la app de iPhone de hoy (iphone-mi) para el simulador
+        script: |
+          set -eo pipefail
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          bash iphone-mi/scripts/generar-proyecto.sh
+          xcodebuild -project iphone-mi/SocioVirtual.xcodeproj -scheme SocioVirtual -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath iphone-mi/build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee salida/xcodebuild-hoy.log | tail -8
+          mkdir -p cmp/hoy && cp -R iphone-mi/build/dd/Build/Products/Debug-iphonesimulator/SocioVirtual.app cmp/hoy/
+      - name: Las dos en el simulador, mismas capturas
+        script: |
+          set -eo pipefail
+          mkdir -p cmp/prueba && cp iphone-mi/prueba/* cmp/prueba/ && cp capacitor-mi/ios/prueba/* cmp/prueba/
+          python3 capacitor-mi/scripts/comparar-ios.py --hoy cmp/hoy/SocioVirtual.app --cap cmp/cap/SocioVirtual.app --prueba cmp/prueba --salida capturas
+    artifacts:
+      - capturas/*.png
+      - capturas/*.json
+      - salida/*.log
+
+  ios-puente:
+    name: iPhone, solo lo que la web ve de la cascara (user agent y window.svIphone)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: Compilar Capacitor y la de hoy, y comparar el puente
+        script: |
+          set -eo pipefail
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          bash capacitor-mi/scripts/build-ios.sh "$CM_BUILD_DIR" --solo-simulador
+          mkdir -p cmp/cap && ditto -x -k salida/SocioVirtual-simulador.zip cmp/cap
+          bash iphone-mi/scripts/generar-proyecto.sh
+          xcodebuild -project iphone-mi/SocioVirtual.xcodeproj -scheme SocioVirtual -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath iphone-mi/build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tail -3
+          mkdir -p cmp/hoy cmp/prueba && cp -R iphone-mi/build/dd/Build/Products/Debug-iphonesimulator/SocioVirtual.app cmp/hoy/
+          cp iphone-mi/prueba/* cmp/prueba/ && cp capacitor-mi/ios/prueba/* cmp/prueba/
+          python3 capacitor-mi/scripts/comparar-ios.py --solo-puente --hoy cmp/hoy/SocioVirtual.app --cap cmp/cap/SocioVirtual.app --prueba cmp/prueba --salida capturas
+    artifacts:
+      - capturas/*.png
+      - capturas/*.json
+
+  ios-franja:
+    name: iPhone, franja de arriba con scroll (hoy contra Capacitor)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: Compilar las dos apps y sacar las capturas con scroll
+        script: |
+          set -eo pipefail
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          bash capacitor-mi/scripts/build-ios.sh "$CM_BUILD_DIR" --solo-simulador
+          mkdir -p cmp/cap && ditto -x -k salida/SocioVirtual-simulador.zip cmp/cap
+          bash iphone-mi/scripts/generar-proyecto.sh
+          xcodebuild -project iphone-mi/SocioVirtual.xcodeproj -scheme SocioVirtual -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath iphone-mi/build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tail -3
+          mkdir -p cmp/hoy cmp/prueba && cp -R iphone-mi/build/dd/Build/Products/Debug-iphonesimulator/SocioVirtual.app cmp/hoy/
+          python3 capacitor-mi/scripts/comparar-ios.py --franja capacitor-mi/ios/ui-pruebas --hoy cmp/hoy/SocioVirtual.app --cap cmp/cap/SocioVirtual.app --prueba cmp/prueba --salida capturas
+    artifacts:
+      - capturas/*.png
+      - capturas/*.txt
+      - capturas/*.log
+      - capturas/*.json
+
+  ios-actividad:
+    name: iPhone 17 Pro, capturas de la Live Activity (isla y pantalla de bloqueo)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: Compilar Capacitor para el simulador y sacar las capturas de la actividad
+        script: |
+          bash capacitor-mi/scripts/capturas-actividad-ios.sh "$CM_BUILD_DIR"
+    artifacts:
+      - capturas/*.png
+      - capturas/*.txt
+      - capturas/*.log

@@ -1,0 +1,75 @@
+apply plugin: 'com.android.application'
+
+import groovy.json.JsonSlurper
+
+// Una sola version para las dos tiendas: ../../version.json (la lee tambien iPhone). Nada de numeros a mano aca.
+def sv = new JsonSlurper().parse(file('../../version.json'))
+// El origen que carga la app es el server.url de capacitor.config.js; `cap sync` lo copia a assets/capacitor.config.json.
+def capCfgFile = file('src/main/assets/capacitor.config.json')
+if (!capCfgFile.exists()) throw new GradleException('Falta src/main/assets/capacitor.config.json: correr `npx cap sync android` antes de compilar (scripts/compilar-android.sh lo hace).')
+def svOrigen = new JsonSlurper().parse(capCfgFile).server.url as String
+// Canal de la entrada (cookie sv_mi de mi.*): el de la app de Tiago si abre /tiago/, ninguno si no.
+def svCanal = svOrigen.startsWith('https://mi.sociovirtual.ai/tiago') ? 'tiago' : ''
+
+android {
+    namespace = "ai.sociovirtual.mi"
+    buildFeatures { buildConfig = true }
+    lint { abortOnError false }
+    bundle { language { enableSplit = false } }   // un solo idioma adentro: la app solo habla es y la web decide el resto
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ai.sociovirtual.mi"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode sv.build as int
+        versionName sv.version as String
+        buildConfigField "String", "SV_ORIGEN", "\"${svOrigen}\""
+        buildConfigField "String", "SV_CANAL", "\"${svCanal}\""
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            // Sin signingConfig: el .aab y el .apk salen SIN firmar; la firma la hace la central en el box con la llave de subida.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.browser:browser:1.9.0"
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

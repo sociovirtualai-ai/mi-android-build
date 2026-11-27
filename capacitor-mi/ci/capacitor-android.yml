@@ -1,0 +1,104 @@
+# Mi Socio Virtual (Capacitor) para Android: compila el .aab y el .apk SIN firmar y prueba el .apk de release en emuladores (API 35 y 36).
+# Va en sociovirtualai-ai/banco-mi-build, rama capacitor-piloto (lo empuja capacitor-mi/scripts/compilar-android.sh). No firma con la llave de subida ni sube nada a Play.
+name: capacitor-android
+on:
+  push:
+    branches: [capacitor-piloto]
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        # con Firebase = lo que va a Play. sin Firebase = solo para probar que el push protegido no cae (no se publica).
+        variante: [con-firebase, sin-firebase]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Compilar .aab y .apk sin firmar
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+          SV_SIN_FIREBASE: ${{ matrix.variante == 'sin-firebase' && '1' || '0' }}
+        run: bash capacitor-mi/scripts/build-android-release.sh "$GITHUB_WORKSPACE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.variante }}
+          path: salida/
+          retention-days: 30
+  emulador:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-con-firebase
+          path: salida
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-sin-firebase
+          path: salida-sin
+      - name: Firmar con una llave de prueba descartable y preparar las dos variantes
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          PW=$(openssl rand -hex 12)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/prueba.jks" -alias prueba -keyalg RSA -keysize 2048 -validity 2 -storepass "$PW" -keypass "$PW" -dname "CN=prueba descartable" 2>/dev/null
+          APK=$(ls salida/*.apk | head -1)
+          APKC=$(ls salida-sin/*.apk | head -1)
+          mkdir -p apk
+          # A: el release tal cual (solo se le pone la firma de prueba)
+          "$BT/zipalign" -f -p 4 "$APK" apk/a-alineado.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/prueba.jks" --ks-key-alias prueba --ks-pass "pass:$PW" --key-pass "pass:$PW" --out apk/prueba-firmada.apk apk/a-alineado.apk
+          # B (y C, la variante sin Firebase): el mismo release con UN solo cambio, webContentsDebuggingEnabled=true en assets/capacitor.config.json, para poder hablarle a la pagina por CDP
+          cat > repack.py <<'PY'
+          import sys, zipfile, json
+          src, dst = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(src) as zi, zipfile.ZipFile(dst, 'w') as zo:
+              for it in zi.infolist():
+                  data = zi.read(it.filename)
+                  if it.filename == 'assets/capacitor.config.json':
+                      c = json.loads(data); c['android']['webContentsDebuggingEnabled'] = True
+                      data = json.dumps(c).encode(); print('config del release cambiada solo en webContentsDebuggingEnabled:', c['android'])
+                  zo.writestr(it, data, compress_type=it.compress_type)
+          PY
+          python3 repack.py "$APK" apk/b-sin-alinear.apk
+          "$BT/zipalign" -f -p 4 apk/b-sin-alinear.apk apk/b-alineado.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/prueba.jks" --ks-key-alias prueba --ks-pass "pass:$PW" --key-pass "pass:$PW" --out apk/prueba-cdp.apk apk/b-alineado.apk
+          python3 repack.py "$APKC" apk/c-sin-alinear.apk
+          "$BT/zipalign" -f -p 4 apk/c-sin-alinear.apk apk/c-alineado.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/prueba.jks" --ks-key-alias prueba --ks-pass "pass:$PW" --key-pass "pass:$PW" --out apk/prueba-sin-firebase.apk apk/c-alineado.apk
+          "$BT/apksigner" verify --print-certs apk/prueba-firmada.apk | head -3
+          rm -f "$RUNNER_TEMP/prueba.jks"
+          ls -la apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Emulador y pruebas
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -dns-server 8.8.8.8,1.1.1.1
+          script: bash capacitor-mi/ci/medir-release.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capacitor-android-api${{ matrix.api }}
+          path: cap/

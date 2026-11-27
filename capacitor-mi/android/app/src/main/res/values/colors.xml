@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- El fondo de Calibre del tema (variable fondo de la web): blanco en claro, #0e0f11 en oscuro. -->
+    <color name="fondo">#FFFFFFFF</color>
+    <color name="icono_fondo">#FFFFFFFF</color>
+</resources>

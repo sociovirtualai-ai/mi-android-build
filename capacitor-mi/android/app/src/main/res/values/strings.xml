@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mi Socio Virtual</string>
+    <string name="title_activity_main">Mi Socio Virtual</string>
+    <string name="package_name">ai.sociovirtual.mi</string>
+    <string name="custom_url_scheme">ai.sociovirtual.mi</string>
+    <string name="sin_conexion">Sin conexión</string>
+    <string name="no_se_pudo_abrir">No se pudo abrir Mi Socio Virtual.</string>
+    <string name="reintentar">Reintentar</string>
+    <string name="elegir_archivo">Adjuntar</string>
+    <string name="sacar_foto">Sacar una foto</string>
+    <string name="descargando">Descargando…</string>
+    <string name="compartir_archivo">Compartir archivo</string>
+    <string name="no_se_pudo_bajar">No se pudo bajar el archivo</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Notificaciones push (APNs). El App ID lo tiene prendido desde el 24-nov-2026 (T-325 TIAGO-7). En un build de TestFlight o App Store va en producción. -->
+	<key>aps-environment</key><string>production</string>
+	<!-- Passkeys dentro de la app (WebAuthn en el WKWebView): el dominio de la web tiene que declarar esta app en https://mi.sociovirtual.ai/.well-known/apple-app-site-association (ver LEEME). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array><string>webcredentials:mi.sociovirtual.ai</string></array>
+</dict>
+</plist>

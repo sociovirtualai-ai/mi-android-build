@@ -1,0 +1,25 @@
+# XcodeGen: un proyecto solo con una prueba de interfaz (XCUITest) que abre la app YA instalada en el simulador por su bundle id y le toca la pantalla (T-348, franja de arriba).
+# Sirve igual para la app de hoy (iphone-mi) y la de Capacitor: las dos tienen el bundle id ai.sociovirtual.mi.iphone. No lleva la app adentro ni firma nada.
+name: ComparaUITests
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  ComparaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ComparaUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.sociovirtual.comparaui
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  ComparaUITests:
+    build:
+      targets:
+        ComparaUITests: all
+    test:
+      targets:
+        - ComparaUITests
