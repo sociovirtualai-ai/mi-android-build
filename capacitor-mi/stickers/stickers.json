@@ -3,8 +3,8 @@
   "publisher_website": "https://sociovirtual.ai",
   "sticker_packs": [
     {
-      "identifier": "sv_animados",
-      "name": "Socio Virtual animados",
+      "identifier": "sv_formal",
+      "name": "Socio Virtual",
       "tray_image_file": "tray.png",
       "animated_sticker_pack": true,
       "image_data_version": "1",
@@ -83,8 +83,8 @@
       ]
     },
     {
-      "identifier": "sv_graciosos",
-      "name": "Socio Virtual graciosos",
+      "identifier": "sv_general",
+      "name": "Socio Virtual general",
       "tray_image_file": "tray.png",
       "animated_sticker_pack": false,
       "image_data_version": "1",
@@ -236,17 +236,7 @@
             "😏"
           ],
           "accessibility_text": "Te tengo ganas de operar todo"
-        }
-      ]
-    },
-    {
-      "identifier": "sv_fechas",
-      "name": "Socio Virtual fechas y reacciones",
-      "tray_image_file": "tray.png",
-      "animated_sticker_pack": false,
-      "image_data_version": "1",
-      "avoid_cache": false,
-      "stickers": [
+        },
         {
           "image_file": "cumple.webp",
           "emojis": [
@@ -261,6 +251,58 @@
           ],
           "accessibility_text": "Planeta Tierra"
         },
+        {
+          "image_file": "aprobado.webp",
+          "emojis": [
+            "👌"
+          ],
+          "accessibility_text": "Aprobado"
+        },
+        {
+          "image_file": "un-segundito.webp",
+          "emojis": [
+            "⏱️"
+          ],
+          "accessibility_text": "Un segundito"
+        },
+        {
+          "image_file": "quedo-para-manana.webp",
+          "emojis": [
+            "🌙"
+          ],
+          "accessibility_text": "Quedó para mañana"
+        },
+        {
+          "image_file": "gracias-crack.webp",
+          "emojis": [
+            "🙏"
+          ],
+          "accessibility_text": "Gracias, crack"
+        },
+        {
+          "image_file": "pasame-el-dato.webp",
+          "emojis": [
+            "📝"
+          ],
+          "accessibility_text": "Pasame el dato"
+        },
+        {
+          "image_file": "era-para-hoy.webp",
+          "emojis": [
+            "📅"
+          ],
+          "accessibility_text": "Era para hoy"
+        }
+      ]
+    },
+    {
+      "identifier": "sv_diciembre",
+      "name": "Diciembre",
+      "tray_image_file": "tray.png",
+      "animated_sticker_pack": false,
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "stickers": [
         {
           "image_file": "navidad-nevado.webp",
           "emojis": [
@@ -304,46 +346,67 @@
           "accessibility_text": "Tu 2026 en mensajes"
         },
         {
-          "image_file": "aprobado.webp",
+          "image_file": "adios-2026.webp",
           "emojis": [
-            "👌"
+            "🥂"
           ],
-          "accessibility_text": "Aprobado"
+          "accessibility_text": "Adiós 2026"
         },
         {
-          "image_file": "un-segundito.webp",
+          "image_file": "brindis.webp",
           "emojis": [
-            "⏱️"
+            "🍾"
           ],
-          "accessibility_text": "Un segundito"
+          "accessibility_text": "Salud"
         },
         {
-          "image_file": "quedo-para-manana.webp",
+          "image_file": "modo-verano.webp",
           "emojis": [
-            "🌙"
+            "😎"
           ],
-          "accessibility_text": "Quedó para mañana"
+          "accessibility_text": "Modo verano"
         },
         {
-          "image_file": "gracias-crack.webp",
+          "image_file": "calor.webp",
           "emojis": [
-            "🙏"
+            "🥵"
           ],
-          "accessibility_text": "Gracias, crack"
+          "accessibility_text": "Qué calor"
         },
         {
-          "image_file": "pasame-el-dato.webp",
+          "image_file": "helado.webp",
           "emojis": [
-            "📝"
+            "🍦"
           ],
-          "accessibility_text": "Pasame el dato"
+          "accessibility_text": "Helado"
         },
         {
-          "image_file": "era-para-hoy.webp",
+          "image_file": "sandia.webp",
           "emojis": [
-            "📅"
+            "🍉"
           ],
-          "accessibility_text": "Era para hoy"
+          "accessibility_text": "Sandía"
+        },
+        {
+          "image_file": "pileta.webp",
+          "emojis": [
+            "🏊"
+          ],
+          "accessibility_text": "Socio Virtual en la pileta"
+        },
+        {
+          "image_file": "laburando.webp",
+          "emojis": [
+            "💻"
+          ],
+          "accessibility_text": "Yo sigo laburando"
+        },
+        {
+          "image_file": "fresco.webp",
+          "emojis": [
+            "🏖️"
+          ],
+          "accessibility_text": "Playa, protector y anteojos"
         }
       ]
     }
