@@ -2,7 +2,8 @@
 # publicar-mi.sh · UN solo script para sacar una versión de Mi Socio Virtual a las dos tiendas (T-348; Tiago 26-nov: "una sola versión y un solo script para TestFlight y Play, manejados por la máquina").
 # Corre en el box (ahí están las llaves de firma y las cuentas de las tiendas; ningún secreto sale de acá). Compilar y probar en emulador van afuera (GitHub / Codemagic).
 #
-# Uso: capacitor-mi/scripts/publicar-mi.sh --version 0.4.1 [--solo android|ios] [--pista internal] [--notas "texto"] [--seco]
+# Uso: capacitor-mi/scripts/publicar-mi.sh --version 0.4.1 [--solo android|ios] [--pista internal] [--notas "texto"] [--seco] [--build N]
+#   --build     usa ese numero de build en vez de calcularlo (para sacar a Play el MISMO numero que el iPhone que ya esta en TestFlight; ver ../TESTFLIGHT-PRUEBA.md).
 #   --version   la versión visible (semver). El número de build se calcula acá: minutos UTC desde el 1-dic-2025 (con esa base queda arriba de los de android-mi; nunca baja) (igual para Play y para TestFlight).
 #   --solo      una sola tienda (por defecto las dos; iPhone solo si existe scripts/compilar-ios.sh).
 #   --seco      compila, firma y prueba, pero no publica (Play: sube y borra la edición; TestFlight: no sube).
@@ -15,11 +16,11 @@
 # Lo que NO hace: publicar la web (eso es publicar-tiago.sh; la web llega sola a las dos apps porque cargan mi.sociovirtual.ai/tiago/).
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"; RAIZ="$(cd "$AQUI/.." && pwd)"
-VERSION=""; SOLO=""; PISTA=internal; NOTAS=""; SECO=0
+VERSION=""; SOLO=""; PISTA=internal; NOTAS=""; SECO=0; BUILD_FIJO=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="$2"; shift 2;; --solo) SOLO="$2"; shift 2;; --pista) PISTA="$2"; shift 2;;
-    --notas) NOTAS="$2"; shift 2;; --seco) SECO=1; shift;; *) echo "opción desconocida: $1"; exit 2;;
+    --notas) NOTAS="$2"; shift 2;; --seco) SECO=1; shift;; --build) BUILD_FIJO="$2"; shift 2;; *) echo "opción desconocida: $1"; exit 2;;
   esac
 done
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "falta --version x.y.z"; exit 2; }
@@ -29,6 +30,7 @@ log(){ echo "== $*" | tee -a "$SAL/registro.txt"; }
 # ---------- 1. versión ----------
 [ -z "$(git -C "$RAIZ" status --porcelain -- capacitor-mi ':!capacitor-mi/version.json')" ] || { echo "capacitor-mi tiene cambios sin commitear"; git -C "$RAIZ" status --short -- capacitor-mi; exit 1; }
 BUILD=$(( ( $(date -u +%s) - $(date -u -d 2025-12-01 +%s) ) / 60 ))
+[ -z "$BUILD_FIJO" ] || { [[ "$BUILD_FIJO" =~ ^[0-9]+$ ]] || { echo "--build tiene que ser un numero"; exit 2; }; BUILD="$BUILD_FIJO"; }
 ULTIMO_PLAY=$(python3 - <<'PY'
 import json, os, subprocess, urllib.request
 env = dict(os.environ, CLOUDSDK_CONFIG=os.path.expanduser("~/.config/google-cloud/gcloud-maquina"))

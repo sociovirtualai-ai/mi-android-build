@@ -5,6 +5,7 @@ import LocalAuthentication
 import UserNotifications
 import AuthenticationServices
 import Capacitor
+import ObjectiveC
 
 final class Controlador: NSObject, ObservableObject {
     /// Si la página de ahora es oscura (según su `<meta name="theme-color">`): decide si la barra de estado va con texto claro (oscura) u oscuro (clara).
@@ -62,6 +63,8 @@ final class Controlador: NSObject, ObservableObject {
     /// El indicador de carga que se ve encima de la web mientras baja y arranca (antes, el primer arranque en frío quedaba en blanco hasta 14 s sin ninguna señal: guía 2.1 de Apple).
     fileprivate let carga = CargaLogo()   // 0.3.9: el isotipo grande latiendo en secuencia, sin texto (antes un indicador de rueda)
     private var turnoPintura = 0
+    /// Una ruta de la web a la que abrir apenas cargue (el link universal de los stickers, Stickers.swift).
+    var rutaPendiente: String?
 
     override init() {
         super.init()
@@ -71,6 +74,11 @@ final class Controlador: NSObject, ObservableObject {
         // Al cerrarse el teclado WKWebView a veces deja la página corrida: se la vuelve al origen (la web hace lo mismo con --alto-visible).
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main) { [weak self] _ in
             self?.web.scrollView.setContentOffset(.zero, animated: false)
+        }
+        // Cada vez que la app vuelve al frente (Face ID, centro de control, un cartel del sistema, el segundo plano) WKWebView puede quedarse con el area segura de arriba en cero:
+        // el titulo y el logo quedaban debajo de la barra de estado. Se la recalcula al volver. T-412, 10-dic.
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.refrescarAreaSegura()
         }
     }
 
@@ -84,7 +92,7 @@ final class Controlador: NSObject, ObservableObject {
         // `faceid: 1`: la cáscara sabe pedir Face ID del sistema (LocalAuthentication), con caída al código del iPhone (0.3.2). Dentro de un WKWebView las passkeys (WebAuthn) no andan
         // sin Associated Domains (hace falta cuenta Apple Developer paga, T-326): la web usa este puente para el bloqueo y no ofrece passkeys acá.
         let js = """
-        window.svIphone = { version: "\(Version.actual)", build: "\(Version.build)", nuevaVersion: null, barra: \(barra), faceid: 1, biometria: "\(Controlador.biometria())", google: 1, actividad: \(Actividad.disponible ? 1 : 0), push: 1,
+        window.svIphone = { version: "\(Version.actual)", build: "\(Version.build)", nuevaVersion: null, barra: \(barra), faceid: 1, biometria: "\(Controlador.biometria())", google: 1, actividad: \(Actividad.disponible ? 1 : 0), push: 1, stickers: 1,
           buscarVersion: function () { window.webkit.messageHandlers.svIphone.postMessage({ accion: "buscarVersion" }); } };
         """
         // El controlador de contenido es el de Capacitor (el que ya lleva su puente `bridge` y su JS): se le suma el nuestro.
@@ -112,6 +120,24 @@ final class Controlador: NSObject, ObservableObject {
         #if DEBUG
         if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
+        ocultarBarraDelTeclado(web)
+    }
+
+    /// Saca la barrita gris con las flechas y el tilde que WKWebView pone arriba del teclado (su `inputAccessoryView`): ni Claude ni ChatGPT la tienen. Es el mismo recurso del plugin Keyboard de Capacitor
+    /// (`hideFormAccessoryBar`): el `WKContentView` pasa a una subclase creada al vuelo que devuelve nil en `inputAccessoryView`. Es idempotente: se llama al configurar y al terminar cada carga.
+    func ocultarBarraDelTeclado(_ web: WKWebView) {
+        guard let contenido = web.scrollView.subviews.first(where: { String(describing: type(of: $0)).hasPrefix("WKContent") }) else { return }
+        let base: AnyClass = type(of: contenido)
+        let nombre = "\(NSStringFromClass(base))_SVSinBarra"
+        if NSStringFromClass(base).hasSuffix("_SVSinBarra") { return }   // ya es la subclase
+        if let ya = NSClassFromString(nombre) { object_setClass(contenido, ya); return }
+        guard let nueva = objc_allocateClassPair(base, nombre, 0) else { return }
+        let selector = #selector(getter: UIResponder.inputAccessoryView)
+        guard let metodo = class_getInstanceMethod(UIResponder.self, selector) else { return }
+        let sinBarra: @convention(block) (AnyObject) -> AnyObject? = { _ in nil }
+        class_addMethod(nueva, selector, imp_implementationWithBlock(sinBarra), method_getTypeEncoding(metodo))
+        objc_registerClassPair(nueva)
+        object_setClass(contenido, nueva)
     }
 
     func arrancar() {
@@ -313,7 +339,9 @@ extension Controlador: WKNavigationDelegate {
         capacitor?.webView(webView, didFinish: navigation)
         cargando(false, pintar: webView.url?.scheme != "about")
         if webView.url?.scheme != "about" { fallo = false }
+        ocultarBarraDelTeclado(webView)
         publicarVersion()
+        entregarRutaPendiente()   // la app se abrió con el link de los stickers: la página ya cargó, que abra esa pantalla
         if AppDelegado.pendienteAbrir != nil { entregarAvisoTocado() }   // la app se abrió tocando un aviso: la página ya cargó, que abra ese chat
         #if DEBUG
         depurar()
@@ -389,6 +417,7 @@ extension Controlador: WKScriptMessageHandler {
         case "abrirVisto": AppDelegado.pendienteAbrir = nil
         case "faceid": pedirFaceID(motivo: cuerpo["motivo"] as? String, id: cuerpo["id"] as? String)
         case "google": abrirGoogle(cuerpo["url"] as? String)
+        case "stickers": agregarStickers(pack: cuerpo["pack"] as? String, id: cuerpo["id"] as? String)
         default: break
         }
     }
@@ -429,6 +458,9 @@ extension Controlador {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.faceIDEnCurso = false
+                // La hoja de Face ID deja la app inactiva un momento y WKWebView se queda con el area segura de ese momento (arriba en cero):
+                // al cerrarse, sobre todo si fallo o se cancelo, el encabezado quedaba pegado a la barra de estado hasta cambiar de pantalla. T-412, 10-dic.
+                self.refrescarAreaSegura()
                 if ok { self.avisarFaceID("ok", id: id); return }
                 switch (error as? LAError)?.code {
                 case .userCancel?, .systemCancel?, .appCancel?, .userFallback?, .authenticationFailed?: self.avisarFaceID("cancelado", id: id)
@@ -436,6 +468,25 @@ extension Controlador {
                 }
             }
         }
+    }
+
+    /// Obliga a WKWebView a volver a calcular el area segura (env(safe-area-inset-*) de la web) con la de ahora: un cambio de tamano de medio punto y vuelta,
+    /// en el hilo principal, ahora y una vez mas cuando la app ya volvio a estar activa (la hoja de Face ID tarda en irse del todo).
+    func refrescarAreaSegura() {
+        let aplicar = { [weak self] in
+            guard let self else { return }
+            let w = self.web
+            let f = w.frame
+            UIView.performWithoutAnimation {
+                w.frame = CGRect(x: f.origin.x, y: f.origin.y, width: f.width, height: f.height - 0.5)
+                w.layoutIfNeeded()
+                w.frame = f
+                w.setNeedsLayout()
+                w.layoutIfNeeded()
+            }
+        }
+        aplicar()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { aplicar() }
     }
 
     private func avisarFaceID(_ resultado: String, id: String?) {
@@ -506,6 +557,9 @@ extension Controlador {
     /// Un evento de la cáscara a la página: `window.dispatchEvent(new CustomEvent(nombre, {detail}))`.
     func avisarEvento(_ nombre: String, _ detalle: [String: Any]) {
         guard let d = try? JSONSerialization.data(withJSONObject: detalle), let s = String(data: d, encoding: .utf8) else { return }
-        web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('\(nombre)',{detail:\(s)}))")
+        let js = "window.dispatchEvent(new CustomEvent('\(nombre)',{detail:\(s)}))"
+        // WKWebView se usa SOLO desde el hilo principal. La Live Activity (Actividad.swift) avisa desde un Task, que en esta app (Capacitor, 0.4.4)
+        // corre en otro hilo. Hipotesis de T-412 (10-dic, sin el log del iPhone): eso es lo que cierra la app al mandar en Trabajo o Control, que prenden "esta pensando".
+        if Thread.isMainThread { web.evaluateJavaScript(js) } else { DispatchQueue.main.async { [weak self] in self?.web.evaluateJavaScript(js) } }
     }
 }

@@ -30,6 +30,8 @@
 	<key>NSSupportsLiveActivities</key><true/>
 	<!-- Solo cifrado estándar del sistema (HTTPS): sin esto App Store Connect pregunta por el cumplimiento de exportación en cada build -->
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<!-- Stickers de WhatsApp: canOpenURL(whatsapp://) para saber si esta instalado antes de ofrecer "Agregar a WhatsApp" (Stickers.swift). -->
+	<key>LSApplicationQueriesSchemes</key><array><string>whatsapp</string></array>
 	<key>SVFuenteURL</key><string>$(SV_FUENTE_URL)</string>
 </dict>
 </plist>

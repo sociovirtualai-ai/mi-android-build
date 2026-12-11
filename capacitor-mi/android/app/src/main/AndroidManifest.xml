@@ -17,6 +17,9 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <!-- Stickers de WhatsApp: saber si esta instalado el normal o el Business (Android 11+ no deja verlo sin esto). -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
     </queries>
 
     <application
@@ -51,6 +54,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="misociovirtual" android:host="google" />
             </intent-filter>
+            <!-- Link de los stickers (https://mi.sociovirtual.ai/stickers): abre la app en esa pantalla. Android lo verifica contra /.well-known/assetlinks.json del dominio (ya declara esta app con handle_all_urls). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="mi.sociovirtual.ai" android:pathPrefix="/stickers" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -60,5 +70,13 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Packs de stickers para WhatsApp: WhatsApp los lee por aca (readPermission = solo WhatsApp). Ver StickerContentProvider.java. -->
+        <provider
+            android:name=".StickerContentProvider"
+            android:authorities="${applicationId}.stickercontentprovider"
+            android:enabled="true"
+            android:exported="true"
+            android:readPermission="com.whatsapp.sticker.READ" />
     </application>
 </manifest>

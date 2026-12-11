@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>diag dictado</title>
+<style>body{margin:0;padding:70px 14px;font:13px -apple-system,system-ui,sans-serif;background:#fff;color:#111}pre{white-space:pre-wrap;word-break:break-all}</style></head>
+<body><h3>Diagnostico del dictado (T-348)</h3><pre id="o">...</pre>
+<script>
+// Pagina de prueba sin datos ni claves (capacitor-mi/ios/prueba): desde adentro de la camara iPhone prueba (1) si un POST con cuerpo sale a la red, (2) si MediaRecorder dispara onstop y da un blob.
+// Cada resultado tambien se avisa con un GET a /tiago/diag-r/<tag>/<texto> para verlo en el log de nginx del servidor (el POST con cuerpo se ve ahi como POST con su estado).
+const tag = new URLSearchParams(location.search).get('tag') || 'x';
+const o = document.getElementById('o'); const rep = (k, v) => { const s = k + '=' + v; o.textContent += '\n' + s; try { new Image().src = '/tiago/diag-r/' + tag + '/' + encodeURIComponent(s).slice(0, 180) + '?' + Date.now(); } catch (e) {} };
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+async function post(url, cuerpo, tipo) { try { const r = await fetch(url, { method: 'POST', body: cuerpo, credentials: 'same-origin', headers: { 'Content-Type': tipo } }); return 'estado ' + r.status; } catch (e) { return 'ERROR ' + (e && e.name) + ' ' + (e && e.message); } }
+async function grabar(variante) {
+  let stream;
+  try { stream = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }), new Promise((_, no) => setTimeout(() => no(new Error('colgado 8s')), 8000))]); }
+  catch (e) { rep('mic-' + variante, 'getUserMedia fallo ' + (e && e.name) + ' ' + (e && e.message)); return null; }
+  const mimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  const mime = mimes.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); const partes = []; let paro = false;
+  rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
+  const fin = new Promise((ok) => { rec.onstop = () => { paro = true; ok(); }; });
+  rec.start(250); await esperar(2500);
+  if (variante === 'A') { try { rec.requestData(); } catch (e) {} try { rec.stop(); } catch (e) {} stream.getTracks().forEach((t) => t.stop()); }   // lo que hace la app (grabadora-nota.ts: terminar -> limpiar)
+  else { try { rec.stop(); } catch (e) {} }
+  await Promise.race([fin, esperar(4000)]);
+  if (variante === 'B') stream.getTracks().forEach((t) => t.stop());
+  const blob = new Blob(partes, { type: rec.mimeType || mime || 'audio/webm' });
+  rep('mic-' + variante, 'onstop=' + paro + ' partes=' + partes.length + ' bytes=' + blob.size + ' mime=' + (rec.mimeType || mime));
+  return blob;
+}
+(async () => {
+  rep('ua', navigator.userAgent.slice(-60));
+  rep('svIphone', window.svIphone ? window.svIphone.version : 'no');
+  rep('post-uso', await post('/tiago/api/uso', JSON.stringify({ lado: 'iphone', version: 'diag', eventos: [] }), 'application/json'));
+  rep('post-transcribir-chico', await post('/tiago/api/empresas/ejemplo-mirlo/transcribir', new Blob([new Uint8Array(3000)], { type: 'audio/mp4' }), 'audio/mp4'));
+  const a = await grabar('A'); if (a) rep('post-transcribir-A', await post('/tiago/api/empresas/ejemplo-mirlo/transcribir', a, a.type.split(';')[0]));
+  const b = await grabar('B'); if (b) rep('post-transcribir-B', await post('/tiago/api/empresas/ejemplo-mirlo/transcribir', b, b.type.split(';')[0]));
+  rep('fin', 'ok');
+})();
+</script></body></html>

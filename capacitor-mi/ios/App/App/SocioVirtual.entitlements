@@ -6,6 +6,7 @@
 	<key>aps-environment</key><string>production</string>
 	<!-- Passkeys dentro de la app (WebAuthn en el WKWebView): el dominio de la web tiene que declarar esta app en https://mi.sociovirtual.ai/.well-known/apple-app-site-association (ver LEEME). -->
 	<key>com.apple.developer.associated-domains</key>
-	<array><string>webcredentials:mi.sociovirtual.ai</string></array>
+	<!-- applinks: el link de los stickers (https://mi.sociovirtual.ai/stickers) abre la app; el dominio lo declara en el apple-app-site-association (seccion applinks). -->
+	<array><string>webcredentials:mi.sociovirtual.ai</string><string>applinks:mi.sociovirtual.ai</string></array>
 </dict>
 </plist>

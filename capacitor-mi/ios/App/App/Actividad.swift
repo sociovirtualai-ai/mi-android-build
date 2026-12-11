@@ -60,7 +60,8 @@ final class Actividad {
         let texto = ((c["texto"] as? String)?.trimmingCharacters(in: .whitespaces)).flatMap { $0.isEmpty ? nil : String($0.prefix(80)) } ?? (estado == "listo" ? "\(nombre) contestó" : "\(nombre) está pensando")
         let detalle = ((c["detalle"] as? String)?.trimmingCharacters(in: .whitespaces)).flatMap { $0.isEmpty ? nil : String($0.prefix(60)) }
         let estimado = min(300, max(5, (c["estimado"] as? NSNumber)?.doubleValue ?? 30))
-        Task {
+        // En el hilo principal: ActivityKit no lo necesita, pero lo que avisa a la web (avisar -> evaluateJavaScript) si (T-412, 10-dic).
+        Task { @MainActor in
             switch estado {
             case "pensando": await pensando(nombre: nombre, texto: texto, detalle: detalle, estimado: estimado)
             case "listo": await cerrar(texto: texto, detalle: detalle, listo: true)

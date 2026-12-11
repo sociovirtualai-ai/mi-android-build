@@ -1,0 +1,351 @@
+{
+  "publisher": "Socio Virtual",
+  "publisher_website": "https://sociovirtual.ai",
+  "sticker_packs": [
+    {
+      "identifier": "sv_animados",
+      "name": "Socio Virtual animados",
+      "tray_image_file": "tray.png",
+      "animated_sticker_pack": true,
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "stickers": [
+        {
+          "image_file": "hola.webp",
+          "emojis": [
+            "👋"
+          ],
+          "accessibility_text": "Socio Virtual saluda"
+        },
+        {
+          "image_file": "listo.webp",
+          "emojis": [
+            "✅"
+          ],
+          "accessibility_text": "Listo"
+        },
+        {
+          "image_file": "enviado.webp",
+          "emojis": [
+            "✈️"
+          ],
+          "accessibility_text": "Enviado"
+        },
+        {
+          "image_file": "pensando.webp",
+          "emojis": [
+            "💭"
+          ],
+          "accessibility_text": "Pensando"
+        },
+        {
+          "image_file": "trabajando.webp",
+          "emojis": [
+            "⚙️"
+          ],
+          "accessibility_text": "Trabajando"
+        },
+        {
+          "image_file": "six-seven.webp",
+          "emojis": [
+            "🤷"
+          ],
+          "accessibility_text": "Six seven"
+        },
+        {
+          "image_file": "baile.webp",
+          "emojis": [
+            "💃"
+          ],
+          "accessibility_text": "Baile"
+        },
+        {
+          "image_file": "cargando.webp",
+          "emojis": [
+            "⏳"
+          ],
+          "accessibility_text": "Cargando"
+        },
+        {
+          "image_file": "corazones.webp",
+          "emojis": [
+            "❤️"
+          ],
+          "accessibility_text": "Corazones subiendo"
+        },
+        {
+          "image_file": "recibido.webp",
+          "emojis": [
+            "👍"
+          ],
+          "accessibility_text": "Recibido"
+        }
+      ]
+    },
+    {
+      "identifier": "sv_graciosos",
+      "name": "Socio Virtual graciosos",
+      "tray_image_file": "tray.png",
+      "animated_sticker_pack": false,
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "stickers": [
+        {
+          "image_file": "mano-de-dios.webp",
+          "emojis": [
+            "⚽"
+          ],
+          "accessibility_text": "La mano de Dios"
+        },
+        {
+          "image_file": "unos-mates.webp",
+          "emojis": [
+            "🧉"
+          ],
+          "accessibility_text": "Unos mates y lo resolvemos"
+        },
+        {
+          "image_file": "elijo-creer.webp",
+          "emojis": [
+            "🙏"
+          ],
+          "accessibility_text": "Elijo creer"
+        },
+        {
+          "image_file": "genio.webp",
+          "emojis": [
+            "🧞"
+          ],
+          "accessibility_text": "Tus deseos son órdenes"
+        },
+        {
+          "image_file": "que-mandan.webp",
+          "emojis": [
+            "📣"
+          ],
+          "accessibility_text": "Qué mandan"
+        },
+        {
+          "image_file": "god.webp",
+          "emojis": [
+            "😇"
+          ],
+          "accessibility_text": "GOD"
+        },
+        {
+          "image_file": "aura.webp",
+          "emojis": [
+            "✨"
+          ],
+          "accessibility_text": "Más mil aura"
+        },
+        {
+          "image_file": "nubes.webp",
+          "emojis": [
+            "☁️"
+          ],
+          "accessibility_text": "Socio Virtual entre las nubes"
+        },
+        {
+          "image_file": "uno-por-ciento.webp",
+          "emojis": [
+            "🙌"
+          ],
+          "accessibility_text": "1% de probabilidades, 99% operante"
+        },
+        {
+          "image_file": "caso-cerrado.webp",
+          "emojis": [
+            "⚖️"
+          ],
+          "accessibility_text": "Caso cerrado"
+        },
+        {
+          "image_file": "cien-operante.webp",
+          "emojis": [
+            "💯"
+          ],
+          "accessibility_text": "Estoy 100% operante"
+        },
+        {
+          "image_file": "dejamelo.webp",
+          "emojis": [
+            "😎"
+          ],
+          "accessibility_text": "Dejámelo a mí"
+        },
+        {
+          "image_file": "latigo.webp",
+          "emojis": [
+            "🔥"
+          ],
+          "accessibility_text": "Látigo"
+        },
+        {
+          "image_file": "amor-lluvia.webp",
+          "emojis": [
+            "❤️"
+          ],
+          "accessibility_text": "Lluvia de corazones"
+        },
+        {
+          "image_file": "amor-grande.webp",
+          "emojis": [
+            "💖"
+          ],
+          "accessibility_text": "Corazón grande"
+        },
+        {
+          "image_file": "batisenal.webp",
+          "emojis": [
+            "🦇"
+          ],
+          "accessibility_text": "Batiseñal"
+        },
+        {
+          "image_file": "pasado-futuro.webp",
+          "emojis": [
+            "🗺️"
+          ],
+          "accessibility_text": "De pasado a futuro"
+        },
+        {
+          "image_file": "mate-wtf.webp",
+          "emojis": [
+            "😳"
+          ],
+          "accessibility_text": "Mate volcado"
+        },
+        {
+          "image_file": "tiro-la-de-humo.webp",
+          "emojis": [
+            "💨"
+          ],
+          "accessibility_text": "Tiro la de humo"
+        },
+        {
+          "image_file": "jajaja.webp",
+          "emojis": [
+            "😂"
+          ],
+          "accessibility_text": "Jajaja"
+        },
+        {
+          "image_file": "te-tengo-ganas.webp",
+          "emojis": [
+            "😏"
+          ],
+          "accessibility_text": "Te tengo ganas de operar todo"
+        }
+      ]
+    },
+    {
+      "identifier": "sv_fechas",
+      "name": "Socio Virtual fechas y reacciones",
+      "tray_image_file": "tray.png",
+      "animated_sticker_pack": false,
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "stickers": [
+        {
+          "image_file": "cumple.webp",
+          "emojis": [
+            "🎂"
+          ],
+          "accessibility_text": "Feliz cumple"
+        },
+        {
+          "image_file": "tierra.webp",
+          "emojis": [
+            "🌎"
+          ],
+          "accessibility_text": "Planeta Tierra"
+        },
+        {
+          "image_file": "navidad-nevado.webp",
+          "emojis": [
+            "🎄"
+          ],
+          "accessibility_text": "Navidad con el logo nevado"
+        },
+        {
+          "image_file": "navidad-reno.webp",
+          "emojis": [
+            "🦌"
+          ],
+          "accessibility_text": "Navidad con reno"
+        },
+        {
+          "image_file": "navidad-guirnaldas.webp",
+          "emojis": [
+            "🎁"
+          ],
+          "accessibility_text": "Navidad con guirnaldas"
+        },
+        {
+          "image_file": "ano-nuevo.webp",
+          "emojis": [
+            "🎆"
+          ],
+          "accessibility_text": "2027"
+        },
+        {
+          "image_file": "wrapped-top.webp",
+          "emojis": [
+            "🏆"
+          ],
+          "accessibility_text": "Top 1% de socios"
+        },
+        {
+          "image_file": "wrapped-mensajes.webp",
+          "emojis": [
+            "📊"
+          ],
+          "accessibility_text": "Tu 2026 en mensajes"
+        },
+        {
+          "image_file": "aprobado.webp",
+          "emojis": [
+            "👌"
+          ],
+          "accessibility_text": "Aprobado"
+        },
+        {
+          "image_file": "un-segundito.webp",
+          "emojis": [
+            "⏱️"
+          ],
+          "accessibility_text": "Un segundito"
+        },
+        {
+          "image_file": "quedo-para-manana.webp",
+          "emojis": [
+            "🌙"
+          ],
+          "accessibility_text": "Quedó para mañana"
+        },
+        {
+          "image_file": "gracias-crack.webp",
+          "emojis": [
+            "🙏"
+          ],
+          "accessibility_text": "Gracias, crack"
+        },
+        {
+          "image_file": "pasame-el-dato.webp",
+          "emojis": [
+            "📝"
+          ],
+          "accessibility_text": "Pasame el dato"
+        },
+        {
+          "image_file": "era-para-hoy.webp",
+          "emojis": [
+            "📅"
+          ],
+          "accessibility_text": "Era para hoy"
+        }
+      ]
+    }
+  ]
+}

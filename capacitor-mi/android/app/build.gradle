@@ -11,9 +11,18 @@ def svOrigen = new JsonSlurper().parse(capCfgFile).server.url as String
 // Canal de la entrada (cookie sv_mi de mi.*): el de la app de Tiago si abre /tiago/, ninguno si no.
 def svCanal = svOrigen.startsWith('https://mi.sociovirtual.ai/tiago') ? 'tiago' : ''
 
+// Stickers de WhatsApp: capacitor-mi/stickers/ (la misma carpeta que entra al iPhone) viaja adentro del .apk como assets/stickers/ (stickers.json + una carpeta por pack).
+def stickersAssets = layout.buildDirectory.dir('generated/sv-stickers/assets').get().asFile
+tasks.register('copiarStickers', Copy) {
+    from '../../stickers'
+    into new File(stickersAssets, 'stickers')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copiarStickers' }
+
 android {
     namespace = "ai.sociovirtual.mi"
     buildFeatures { buildConfig = true }
+    sourceSets { main { assets.srcDir stickersAssets } }
     lint { abortOnError false }
     bundle { language { enableSplit = false } }   // un solo idioma adentro: la app solo habla es y la web decide el resto
     compileSdk = rootProject.ext.compileSdkVersion
@@ -38,6 +47,8 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Simbolos nativos dentro del .aab: Play los toma solo y deja de avisar "no debug symbols".
+            ndk { debugSymbolLevel 'SYMBOL_TABLE' }
         }
     }
 }

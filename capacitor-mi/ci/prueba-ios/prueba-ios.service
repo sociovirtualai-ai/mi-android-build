@@ -1,0 +1,16 @@
+[Unit]
+Description=TestFlight de prueba del iPhone: si origin/ios-prueba tiene un commit nuevo, compila Mi Socio Virtual en Codemagic, firma en el box y sube a TestFlight (capacitor-mi/TESTFLIGHT-PRUEBA.md)
+
+[Service]
+Type=oneshot
+Environment=HOME=/home/ec2-user
+Environment=PATH=/home/ec2-user/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LANG=C.UTF-8
+# Apagar: systemctl --user disable --now prueba-ios.timer   (o touch ~/.local/state/maquina/prueba-ios/PAUSA). Log: ~/.local/state/maquina/prueba-ios/prueba-ios.log
+# La copia de trabajo (repo/) la crea y actualiza el propio script. Nunca manda nada a revision de Apple ni a Play.
+ExecStartPre=/usr/bin/bash -c 'test -d %h/.local/state/maquina/prueba-ios/repo/.git || { mkdir -p %h/.local/state/maquina/prueba-ios && git clone -q --branch ios-prueba --single-branch https://github.com/sociovirtual-ai/banco-mi.git %h/.local/state/maquina/prueba-ios/repo; }'
+# Antes de correr, la copia de trabajo pasa a la punta de ios-prueba: asi corre el script de ese commit y no el de la vuelta anterior.
+ExecStartPre=/usr/bin/bash -c 'cd %h/.local/state/maquina/prueba-ios/repo && git fetch -q origin ios-prueba && git checkout -q --detach origin/ios-prueba && git clean -fdxq'
+ExecStart=/usr/bin/bash %h/.local/state/maquina/prueba-ios/repo/capacitor-mi/scripts/prueba-ios-actualizar.sh
+TimeoutStartSec=4h
+Nice=15

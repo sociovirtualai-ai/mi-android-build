@@ -39,6 +39,10 @@ targets:
       - path: App/config.xml
         buildPhase: resources
       - path: Compartido
+      # Los stickers de WhatsApp (capacitor-mi/stickers/): una carpeta de recursos, la misma que va al .apk de Android. Stickers.swift la lee del .app.
+      - path: ../../stickers
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: CapApp-SPM
         product: CapApp-SPM

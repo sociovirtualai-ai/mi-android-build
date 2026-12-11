@@ -97,6 +97,17 @@ public class MainActivity extends BridgeActivity {
         }
     });
 
+    /** El pedido de "agregar pack" a WhatsApp que espera respuesta (id del pedido de la web). La pantalla de WhatsApp devuelve OK o cancelado con el motivo. */
+    private String stickersPendiente = null;
+    final ActivityResultLauncher<Intent> agregarStickers = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+        String id = stickersPendiente;
+        stickersPendiente = null;
+        if (id == null) return;
+        String motivo = r.getData() == null ? null : r.getData().getStringExtra("validation_error");
+        if (motivo != null) Log.w(TAG, "stickers: WhatsApp rechazo el pack: " + motivo);
+        responderStickers(id, r.getResultCode() == Activity.RESULT_OK ? "ok" : motivo != null ? "error" : "cancelado");
+    });
+
     // La cookie del navegador a disco: flush() al pasar al fondo (como onPause de android-mi) y cada 100 ms al frente,
     // porque `am force-stop` no llama a onPause y Chromium solo vuelca cada ~30 s (medido en el piloto).
     private final Runnable volcado = new Runnable() {
@@ -175,6 +186,8 @@ public class MainActivity extends BridgeActivity {
 
         Uri pedido = elegirOrigen(getIntent());
         if (pedido != null && !pedido.equals(origen)) { origen = pedido; w.loadUrl(origen.toString()); }
+        Uri enlace = enlaceDeStickers(getIntent());
+        if (enlace != null) w.loadUrl(enlace.toString());
         recibirGoogle(getIntent());
     }
 
@@ -205,12 +218,12 @@ public class MainActivity extends BridgeActivity {
         String regla = reglaDeOrigen();
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(w,
-                "window.svAndroid = { version: \"" + BuildConfig.VERSION_NAME + "\", build: \"" + BuildConfig.VERSION_CODE + "\", barra: 0, google: 1, biometria: 1, biometriaTipo: \"" + tipoDeBiometria() + "\" };",
+                "window.svAndroid = { version: \"" + BuildConfig.VERSION_NAME + "\", build: \"" + BuildConfig.VERSION_CODE + "\", barra: 0, google: 1, biometria: 1, biometriaTipo: \"" + tipoDeBiometria() + "\", stickers: 1 };",
                 Collections.singleton(regla));
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(w, "svAndroidPuente", Collections.singleton(regla),
-                (view, mensaje, uri, esPrincipal, respuesta) -> { if (!esPrincipal) return; String datos = mensaje.getData(); if (!aplicarColorDeBarra(datos) && !mensajeGoogle(datos) && !mensajeBiometria(datos)) Descargas.alRecibirMensaje(this, datos); });
+                (view, mensaje, uri, esPrincipal, respuesta) -> { if (!esPrincipal) return; String datos = mensaje.getData(); if (!aplicarColorDeBarra(datos) && !mensajeGoogle(datos) && !mensajeBiometria(datos) && !mensajeStickers(datos)) Descargas.alRecibirMensaje(this, datos); });
         }
     }
 
@@ -234,6 +247,8 @@ public class MainActivity extends BridgeActivity {
         Uri nuevo = elegirOrigen(intent);
         Bridge b = getBridge();
         if (nuevo != null && b != null && !nuevo.equals(origen)) { origen = nuevo; b.getWebView().loadUrl(origen.toString()); }
+        Uri enlace = enlaceDeStickers(intent);
+        if (enlace != null && b != null) b.getWebView().loadUrl(enlace.toString());
         recibirGoogle(intent);
     }
 
@@ -445,6 +460,54 @@ public class MainActivity extends BridgeActivity {
         Bridge b = getBridge();
         if (b == null) return;
         b.getWebView().evaluateJavascript("window.dispatchEvent(new CustomEvent('sv-android-biometria',{detail:{id:\"" + id + "\",resultado:\"" + resultado + "\"}}))", null);
+    }
+
+    // ---------- stickers de WhatsApp (la web manda {accion:"stickers",id,pack}; se contesta con el evento sv-android-stickers {id,resultado}) ----------
+
+    /** El link https://mi.sociovirtual.ai/stickers (App Link) abre la app en la pantalla de stickers: la ruta de la web es #/inicio/stickers. null si el intent es otra cosa. */
+    private Uri enlaceDeStickers(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"https".equals(u.getScheme()) || u.getHost() == null || !u.getHost().equalsIgnoreCase(origen.getHost())) return null;
+        String ruta = u.getPath() == null ? "" : u.getPath();
+        if (!ruta.equals("/stickers") && !ruta.startsWith("/stickers/")) return null;
+        i.setData(null);   // un solo uso: si la actividad se recrea no se vuelve a abrir
+        return origen.buildUpon().fragment("/inicio/stickers").build();
+    }
+
+    private boolean mensajeStickers(String datos) {
+        if (datos == null || !datos.contains("\"stickers\"")) return false;
+        try {
+            JSONObject j = new JSONObject(datos);
+            if (!"stickers".equals(j.optString("accion"))) return false;
+            String id = j.optString("id", "");
+            String pack = j.optString("pack", "");
+            if (id.isEmpty() || !id.matches("[A-Za-z0-9_-]{1,64}")) return true;
+            ui.post(() -> pedirStickers(id, pack));
+        } catch (Exception e) { Log.w(TAG, "stickers no entendido: " + e); }
+        return true;
+    }
+
+    /** Abre WhatsApp en "agregar este pack". 'sin-whatsapp': no hay ningun WhatsApp instalado; 'error': el pack no existe o este WhatsApp no sabe recibir packs (hay que actualizarlo). */
+    private void pedirStickers(String id, String pack) {
+        if (stickersPendiente != null) { responderStickers(id, "cancelado"); return; }
+        org.json.JSONObject p = Stickers.paquete(this, pack);
+        if (p == null) { responderStickers(id, "error"); return; }
+        java.util.List<String> instalados = Stickers.instalados(this);
+        if (instalados.isEmpty()) { responderStickers(id, "sin-whatsapp"); return; }
+        try {
+            stickersPendiente = id;
+            agregarStickers.launch(Stickers.pedido(this, pack, p.getString("name"), instalados));
+        } catch (ActivityNotFoundException e) {
+            stickersPendiente = null; Log.w(TAG, "stickers: WhatsApp no recibe packs: " + e); responderStickers(id, "error");
+        } catch (Exception e) {
+            stickersPendiente = null; Log.w(TAG, "stickers: " + e); responderStickers(id, "error");
+        }
+    }
+
+    private void responderStickers(String id, String resultado) {
+        Bridge b = getBridge();
+        if (b == null) return;
+        b.getWebView().evaluateJavascript("window.dispatchEvent(new CustomEvent('sv-android-stickers',{detail:{id:\"" + id + "\",resultado:\"" + resultado + "\"}}))", null);
     }
 
     // ---------- links de afuera (login de Google incluido: ventana del sistema, nunca en la WebView) ----------

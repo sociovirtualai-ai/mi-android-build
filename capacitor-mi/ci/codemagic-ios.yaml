@@ -24,6 +24,33 @@ workflows:
       - salida/*.log
       - salida/Info.plist
 
+  # Los dos builds de la prueba de TestFlight del MISMO commit en una sola cola de Codemagic (prueba-ios-actualizar.sh): la app de siempre (para el "va" a la tienda) y Mi Socio B
+  # (CANAL=beta, la que se instala al lado). Mismo SV_BUILD en las dos. Nada se firma aca. Ver capacitor-mi/TESTFLIGHT-PRUEBA.md.
+  ios-compilar-doble:
+    name: iPhone Capacitor, la app de siempre y Mi Socio B, sin firmar
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: "La app de siempre (aparato, Release, sin firma)"
+        script: |
+          set -eo pipefail
+          bash capacitor-mi/scripts/build-ios.sh "$CM_BUILD_DIR" --solo-aparato
+      - name: "Mi Socio B (CANAL=beta, aparato, Release, sin firma)"
+        script: |
+          set -eo pipefail
+          rm -rf "$HOME"/Library/Developer/Xcode/DerivedData/SocioVirtual-*
+          CANAL=beta bash capacitor-mi/scripts/build-ios.sh "$CM_BUILD_DIR/beta" --solo-aparato
+    artifacts:
+      - salida/*.ipa
+      - beta/salida/*.ipa
+      - salida/*.txt
+      - beta/salida/*.txt
+      - salida/*.log
+      - beta/salida/*.log
+
   ios-comparar:
     name: iPhone, hoy (iphone-mi) contra Capacitor lado a lado en el simulador
     instance_type: mac_mini_m2
@@ -120,3 +147,18 @@ workflows:
       - capturas/*.png
       - capturas/*.txt
       - capturas/*.log
+
+  ios-dictado:
+    name: iPhone, el dictado dentro de la camara (POST con cuerpo y MediaRecorder)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      node: lts
+    scripts:
+      - name: Compilar Capacitor para el simulador y probar el dictado desde la pagina de diagnostico
+        script: |
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          bash capacitor-mi/scripts/dictado-ios.sh "$CM_BUILD_DIR"
+    artifacts:
+      - capturas/*.png

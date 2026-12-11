@@ -20,6 +20,7 @@ struct SocioVirtualApp: App {
                 .ignoresSafeArea(.container)
                 .background(Self.fondo.ignoresSafeArea())
                 .preferredColorScheme(controlador.oscuro ? .dark : .light)   // la barra de estado sigue el theme-color de la página; la web sigue al teléfono (WebVista.swift)
+                .onOpenURL { controlador.abrirEnlace($0) }   // link universal de los stickers (https://mi.sociovirtual.ai/stickers)
         }
         .onChange(of: fase) { nueva in
             switch nueva {

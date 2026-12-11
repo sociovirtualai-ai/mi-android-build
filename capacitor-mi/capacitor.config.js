@@ -20,7 +20,8 @@ module.exports = {
   },
   ios: {
     // Senal 1 que la web reconoce de la app (la 2 es window.svIphone, que pone la camara nativa de ios/App/App/Controlador.swift). Igual que iphone-mi: SocioVirtualClientesiPhone/<version>.
-    appendUserAgent: `SocioVirtualClientesiPhone/${v.version}`,
+    // La app beta (CANAL=beta, ver TESTFLIGHT-PRUEBA.md) agrega ademas MiSocioB/<version>: la web nueva se le sirve solo a ella. La de la tienda no la lleva.
+    appendUserAgent: `SocioVirtualClientesiPhone/${v.version}` + (process.env.CANAL === 'beta' ? ` MiSocioB/${v.version}` : ''),
     // La web es la que respeta la muesca y la barra de abajo con env(safe-area-inset-*): el WKWebView no se ajusta solo (como en iphone-mi).
     contentInset: 'never',
     // El push, Face ID, la Live Activity y la barra son el Swift de iphone-mi (puente svIphone), no plugins: ninguno entra al proyecto de iPhone. Los plugins del package.json son los de Android.
